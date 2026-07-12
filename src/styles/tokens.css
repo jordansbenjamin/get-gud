@@ -1,0 +1,73 @@
+/*
+ * Design tokens — the single source of truth for the "arcade meets index cards" look.
+ * Dark indigo chrome (the arcade cabinet) + warm paper flashcards (the study) + ember action.
+ * Every component references these; change a value here and it propagates everywhere.
+ */
+
+:root {
+  /* --- Surfaces: the dark arcade chrome --- */
+  --ink-950: #191627; /* app background (the desk) */
+  --ink-900: #211d33; /* raised panels */
+  --ink-800: #2b2640; /* borders, dividers on dark */
+  --ink-700: #3a3455; /* hover borders */
+
+  /* --- Paper: the flashcard faces --- */
+  --paper: #f6f1e7;
+  --paper-edge: #e4dccb; /* subtle card edge / bottom shadow */
+  --paper-ink: #2a2620; /* text on paper */
+  --paper-muted: #7a7161; /* secondary text on paper */
+
+  /* --- Accents --- */
+  --ember: #ff6b4a; /* primary actions, the wordmark spark */
+  --ember-deep: #e8543a; /* pressed / gradient stop */
+  --gold: #e8b44c; /* S / A ranks, highlights */
+  --mint: #7fd1ae; /* matched terms, success */
+  --rust: #e0574f; /* missed terms, danger */
+  --sky: #6fb3e0; /* hint accent */
+
+  /* --- Text on dark chrome --- */
+  --text: #efe9dd;
+  --text-muted: #a49dba;
+  --text-faint: #6f6889;
+
+  /* --- Grade colors (fighting-game ranks) --- */
+  --grade-s: #e8b44c;
+  --grade-a: #7fd1ae;
+  --grade-b: #6fb3e0;
+  --grade-c: #d69a6a;
+  --grade-d: #e0574f;
+
+  /* --- Type --- */
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque",
+    system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace,
+    "SF Mono", Menlo, monospace;
+
+  /* --- Spacing scale --- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+  --space-10: 4rem;
+
+  /* --- Radii --- */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+
+  /* --- Shadows --- */
+  --shadow-card: 0 18px 40px -12px rgba(0, 0, 0, 0.55),
+    0 4px 10px -4px rgba(0, 0, 0, 0.4);
+  --shadow-panel: 0 8px 24px -10px rgba(0, 0, 0, 0.5);
+  --shadow-ember: 0 8px 20px -6px rgba(255, 107, 74, 0.5);
+
+  /* --- Motion --- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-flip: 620ms;
+}
