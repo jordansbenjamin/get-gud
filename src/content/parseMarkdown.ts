@@ -1,4 +1,4 @@
-import type { Card, Topic } from "../types";
+import type { Card, Difficulty, Topic } from "../types";
 
 /**
  * Tolerant parser for one topic markdown file.
@@ -204,6 +204,7 @@ export interface RawPackCard {
   section: string;
   question: string;
   answer: string;
+  difficulty?: Difficulty;
 }
 
 const MODEL_ANSWER_RE = /\*\*Model answer[^\n]*?\*\*/i;
@@ -221,6 +222,14 @@ function cleanPackQuestion(heading: string): string {
     .replace(/^Q\d+\s*[.)]\s*/i, "")
     .replace(DIFFICULTY_RE, "")
     .trim();
+}
+
+/** Read the difficulty pip from a question heading (🟢 core / 🟡 applied / 🔵 stretch). */
+function detectDifficulty(heading: string): Difficulty | undefined {
+  if (/\u{1F7E2}/u.test(heading)) return "core"; // 🟢
+  if (/\u{1F7E1}/u.test(heading)) return "applied"; // 🟡
+  if (/\u{1F535}/u.test(heading)) return "stretch"; // 🔵
+  return undefined;
 }
 
 function stripWrappingQuotes(text: string): string {
@@ -266,7 +275,13 @@ export function parsePackCards(raw: string): RawPackCard[] {
     if (heading !== null) {
       const answer = buildPackAnswer(buffer.join("\n"));
       if (answer) {
-        cards.push({ section, question: cleanPackQuestion(heading), answer });
+        const difficulty = detectDifficulty(heading);
+        cards.push({
+          section,
+          question: cleanPackQuestion(heading),
+          answer,
+          ...(difficulty ? { difficulty } : {}),
+        });
       }
     }
     heading = null;

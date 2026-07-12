@@ -6,6 +6,12 @@
 /** Fighting-game style rank for an answer attempt. */
 export type Grade = "S" | "A" | "B" | "C" | "D";
 
+/**
+ * Question difficulty, derived from the source packs' pips and doubling as the
+ * core-to-niche axis: core (🟢) → applied (🟡) → stretch (🔵).
+ */
+export type Difficulty = "core" | "applied" | "stretch";
+
 /** A single flashcard: one question, its reference answer, and an optional hint. */
 export interface Card {
   /** Stable id `${topicSlug}#${index}` — used as a localStorage key later. */
@@ -16,6 +22,8 @@ export interface Card {
   /** Markdown; may contain code fences. */
   answer: string;
   hint?: string;
+  /** From the source pip; absent for decks that don't tag difficulty. */
+  difficulty?: Difficulty;
 }
 
 /** A deck of cards parsed from a single markdown file. */

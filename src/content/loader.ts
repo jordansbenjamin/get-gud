@@ -72,6 +72,7 @@ export function loadTopics(): Topic[] {
           topicSlug: subject.slug,
           question: rawCard.question,
           answer: rawCard.answer,
+          ...(rawCard.difficulty ? { difficulty: rawCard.difficulty } : {}),
         });
       });
       continue;
