@@ -1,0 +1,29 @@
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.progress__track {
+  flex: 1;
+  height: 6px;
+  background: var(--ink-800);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress__fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--ember), var(--gold));
+  border-radius: 999px;
+  transition: width 320ms var(--ease-out);
+}
+
+.progress__label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-faint);
+  min-width: 3.5rem;
+  text-align: right;
+}

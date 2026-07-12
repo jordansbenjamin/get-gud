@@ -63,6 +63,63 @@ pre {
   background: rgba(255, 107, 74, 0.3);
 }
 
+/* --- Shared button system --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0.6rem 1.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  transition:
+    transform 140ms var(--ease-out),
+    background 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    box-shadow 140ms var(--ease-out);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--primary {
+  background: linear-gradient(180deg, var(--ember), var(--ember-deep));
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-ember);
+}
+
+.btn--primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -6px rgba(255, 107, 74, 0.6);
+}
+
+.btn--outline {
+  border-color: var(--ink-700);
+  color: var(--text);
+  background: var(--ink-900);
+}
+
+.btn--outline:hover {
+  border-color: var(--ember);
+  color: var(--ember);
+}
+
+.btn--ghost {
+  color: var(--text-muted);
+  background: transparent;
+  border-color: var(--ink-800);
+}
+
+.btn--ghost:hover {
+  color: var(--text);
+  border-color: var(--ink-700);
+}
+
 /* Respect users who prefer less motion — components also check this. */
 @media (prefers-reduced-motion: reduce) {
   *,

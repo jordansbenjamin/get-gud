@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { Topic } from "./types";
 import { loadTopics } from "./content/loader";
 import { TopicPicker } from "./components/TopicPicker";
+import { QuizView } from "./components/QuizView";
 import "./App.css";
 
 type View = { name: "picker" } | { name: "quiz"; topic: Topic };
@@ -37,12 +38,11 @@ export function App() {
             onSelect={(topic) => setView({ name: "quiz", topic })}
           />
         ) : (
-          <div className="app__placeholder">
-            <p>
-              <strong>{view.topic.name}</strong> — {view.topic.cards.length}{" "}
-              cards ready. The quiz loop arrives in the next phase.
-            </p>
-          </div>
+          <QuizView
+            key={view.topic.slug}
+            topic={view.topic}
+            onExit={() => setView({ name: "picker" })}
+          />
         )}
       </main>
 
