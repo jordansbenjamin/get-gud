@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Topic } from "./types";
 import { loadTopics } from "./content/loader";
+import { buildIdf } from "./scoring/score";
 import { TopicPicker } from "./components/TopicPicker";
 import { QuizView } from "./components/QuizView";
 import "./App.css";
@@ -10,6 +11,12 @@ type View = { name: "picker" } | { name: "quiz"; topic: Topic };
 export function App() {
   // Topics are parsed from markdown at build time; memo keeps it to one pass.
   const topics = useMemo(() => loadTopics(), []);
+  // IDF is built once across every answer in every deck, so key-term scoring
+  // knows which words are rare (signal) vs ubiquitous (noise).
+  const idf = useMemo(
+    () => buildIdf(topics.flatMap((t) => t.cards.map((c) => c.answer))),
+    [topics],
+  );
   const [view, setView] = useState<View>({ name: "picker" });
 
   return (
@@ -41,6 +48,7 @@ export function App() {
           <QuizView
             key={view.topic.slug}
             topic={view.topic}
+            idf={idf}
             onExit={() => setView({ name: "picker" })}
           />
         )}

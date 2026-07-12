@@ -1,18 +1,32 @@
 import type { Topic } from "../types";
 import { useSession } from "../hooks/useSession";
+import { scoreAttempt, type IdfMap } from "../scoring/score";
 import { Flashcard } from "./Flashcard";
 import { ProgressBar } from "./ProgressBar";
 import { Markdown } from "./Markdown";
+import { AnswerInput } from "./AnswerInput";
+import { ScorePanel } from "./ScorePanel";
 import "./QuizView.css";
 
 interface QuizViewProps {
   topic: Topic;
+  idf: IdfMap;
   onExit: () => void;
 }
 
-export function QuizView({ topic, onExit }: QuizViewProps) {
+export function QuizView({ topic, idf, onExit }: QuizViewProps) {
   const session = useSession(topic.cards, false);
   const { state, card, progress } = session;
+
+  const handleCheck = (): void => {
+    if (!card) {
+      return;
+    }
+    const result = scoreAttempt(state.attempt, card.answer, idf);
+    session.markScored(result.score, result.grade);
+  };
+
+  const scored = state.score !== null;
 
   if (state.done || !card) {
     return (
@@ -63,8 +77,20 @@ export function QuizView({ topic, onExit }: QuizViewProps) {
         </div>
       ) : null}
 
+      {!scored && !state.flipped ? (
+        <AnswerInput
+          value={state.attempt}
+          onChange={session.setAttempt}
+          onSubmit={handleCheck}
+        />
+      ) : null}
+
+      {scored && card ? (
+        <ScorePanel result={scoreAttempt(state.attempt, card.answer, idf)} />
+      ) : null}
+
       <div className="quiz__actions">
-        {card.hint && !state.hintShown ? (
+        {card.hint && !state.hintShown && !scored ? (
           <button
             type="button"
             className="btn btn--ghost"
@@ -80,7 +106,7 @@ export function QuizView({ topic, onExit }: QuizViewProps) {
             className="btn btn--outline"
             onClick={session.reveal}
           >
-            Reveal answer
+            Skip · reveal answer
           </button>
         ) : null}
 

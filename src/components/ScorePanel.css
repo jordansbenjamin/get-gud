@@ -1,0 +1,143 @@
+.score {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--ink-900);
+  border: 1px solid var(--ink-800);
+  border-radius: var(--radius-lg);
+  animation: score-in 260ms var(--ease-out);
+}
+
+.score__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+/* --- The fighting-game rank stamp --- */
+.score__stamp {
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 3rem;
+  line-height: 1;
+  border-radius: var(--radius-md);
+  border: 3px solid currentColor;
+  /* Slam in: overshoot big, settle with a slight rotate — refined in Phase 7. */
+  animation: stamp-slam 420ms var(--ease-spring) both;
+}
+
+.score__stamp--s {
+  color: var(--grade-s);
+  box-shadow: 0 0 28px -4px var(--grade-s);
+}
+.score__stamp--a {
+  color: var(--grade-a);
+}
+.score__stamp--b {
+  color: var(--grade-b);
+}
+.score__stamp--c {
+  color: var(--grade-c);
+}
+.score__stamp--d {
+  color: var(--grade-d);
+}
+
+.score__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.score__percent {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.score__blurb {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* --- Term chips --- */
+.score__terms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.score__terms-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.score__chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.chip--matched {
+  color: var(--mint);
+  background: rgba(127, 209, 174, 0.1);
+  border-color: rgba(127, 209, 174, 0.35);
+}
+
+.chip--missed {
+  color: var(--rust);
+  background: rgba(224, 87, 79, 0.1);
+  border-color: rgba(224, 87, 79, 0.35);
+}
+
+@keyframes score-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    transform: scale(2.4) rotate(-12deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.9) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score,
+  .score__stamp {
+    animation: none;
+  }
+}
