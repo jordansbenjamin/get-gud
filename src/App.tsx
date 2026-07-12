@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
-import type { Topic } from "./types";
+import { useCallback, useMemo, useState } from "react";
+import type { Session, Topic } from "./types";
 import { loadTopics } from "./content/loader";
 import { buildIdf } from "./scoring/score";
+import { loadStats, saveSession } from "./storage/stats";
 import { TopicPicker } from "./components/TopicPicker";
 import { QuizView } from "./components/QuizView";
 import "./App.css";
@@ -17,7 +18,12 @@ export function App() {
     () => buildIdf(topics.flatMap((t) => t.cards.map((c) => c.answer))),
     [topics],
   );
+  const [stats, setStats] = useState(() => loadStats());
   const [view, setView] = useState<View>({ name: "picker" });
+
+  const handleComplete = useCallback((session: Session) => {
+    setStats((prev) => saveSession(prev, session));
+  }, []);
 
   return (
     <div className="app">
@@ -42,6 +48,7 @@ export function App() {
         {view.name === "picker" ? (
           <TopicPicker
             topics={topics}
+            stats={stats}
             onSelect={(topic) => setView({ name: "quiz", topic })}
           />
         ) : (
@@ -49,6 +56,8 @@ export function App() {
             key={view.topic.slug}
             topic={view.topic}
             idf={idf}
+            stats={stats}
+            onComplete={handleComplete}
             onExit={() => setView({ name: "picker" })}
           />
         )}

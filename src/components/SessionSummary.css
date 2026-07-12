@@ -1,0 +1,166 @@
+.summary {
+  margin: auto;
+  width: 100%;
+  max-width: 620px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+}
+
+.summary__badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+  padding: 4px 12px;
+  border: 1px solid rgba(232, 180, 76, 0.4);
+  border-radius: 999px;
+}
+
+.summary__title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  letter-spacing: -0.02em;
+}
+
+.summary__sub {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* --- Grade distribution --- */
+.summary__grades {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: var(--space-2);
+}
+
+.summary__grade {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 58px;
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--ink-800);
+  border-radius: var(--radius-md);
+  background: var(--ink-900);
+}
+
+.summary__grade-letter {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.summary__grade-count {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.summary__grade--s .summary__grade-letter {
+  color: var(--grade-s);
+}
+.summary__grade--a .summary__grade-letter {
+  color: var(--grade-a);
+}
+.summary__grade--b .summary__grade-letter {
+  color: var(--grade-b);
+}
+.summary__grade--c .summary__grade-letter {
+  color: var(--grade-c);
+}
+.summary__grade--d .summary__grade-letter {
+  color: var(--grade-d);
+}
+
+.summary__empty {
+  color: var(--text-muted);
+  max-width: 40ch;
+}
+
+/* --- Weakest cards --- */
+.summary__weak {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+  margin-top: var(--space-2);
+}
+
+.summary__weak-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.summary__weak-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.summary__weak-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--ink-900);
+  border: 1px solid var(--ink-800);
+  border-radius: var(--radius-md);
+}
+
+.summary__weak-grade {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+}
+
+.summary__weak-grade--s {
+  color: var(--grade-s);
+}
+.summary__weak-grade--a {
+  color: var(--grade-a);
+}
+.summary__weak-grade--b {
+  color: var(--grade-b);
+}
+.summary__weak-grade--c {
+  color: var(--grade-c);
+}
+.summary__weak-grade--d {
+  color: var(--grade-d);
+}
+
+.summary__weak-q {
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
+  margin-top: var(--space-4);
+}

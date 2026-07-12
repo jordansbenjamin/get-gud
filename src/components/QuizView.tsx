@@ -1,24 +1,55 @@
-import type { Topic } from "../types";
+import { useEffect, useRef } from "react";
+import type { Session, Topic } from "../types";
 import { useSession } from "../hooks/useSession";
 import { useSpeechRecognition } from "../speech/useSpeechRecognition";
-import { scoreAttempt, type IdfMap } from "../scoring/score";
+import { scoreAttempt, gradeFor, type IdfMap } from "../scoring/score";
+import { bestScoreFor, type StoredStats } from "../storage/stats";
 import { Flashcard } from "./Flashcard";
 import { ProgressBar } from "./ProgressBar";
 import { Markdown } from "./Markdown";
 import { AnswerInput } from "./AnswerInput";
 import { ScorePanel } from "./ScorePanel";
+import { SessionSummary } from "./SessionSummary";
 import "./QuizView.css";
 
 interface QuizViewProps {
   topic: Topic;
   idf: IdfMap;
+  stats: StoredStats;
+  onComplete: (session: Session) => void;
   onExit: () => void;
 }
 
-export function QuizView({ topic, idf, onExit }: QuizViewProps) {
+export function QuizView({
+  topic,
+  idf,
+  stats,
+  onComplete,
+  onExit,
+}: QuizViewProps) {
   const session = useSession(topic.cards, false);
   const { state, card, progress } = session;
   const speech = useSpeechRecognition({ onFinal: session.appendAttempt });
+
+  // Session metadata for persistence. Refs so a mid-session re-render doesn't
+  // reset the clock; reset explicitly on restart.
+  const startedAtRef = useRef(Date.now());
+  const shuffledRef = useRef(false);
+  const savedRef = useRef(false);
+
+  // Persist exactly once when the deck is finished.
+  useEffect(() => {
+    if (state.done && !savedRef.current) {
+      savedRef.current = true;
+      onComplete({
+        id: `${topic.slug}-${startedAtRef.current}`,
+        topicSlug: topic.slug,
+        startedAt: startedAtRef.current,
+        shuffled: shuffledRef.current,
+        results: state.results,
+      });
+    }
+  }, [state.done, state.results, topic.slug, onComplete]);
 
   const handleCheck = (): void => {
     speech.stop();
@@ -34,44 +65,47 @@ export function QuizView({ topic, idf, onExit }: QuizViewProps) {
     session.next();
   };
 
-  const scored = state.score !== null;
+  const handleRestart = (): void => {
+    speech.stop();
+    startedAtRef.current = Date.now();
+    shuffledRef.current = true;
+    savedRef.current = false;
+    session.restart(true);
+  };
 
   if (state.done || !card) {
     return (
-      <div className="quiz__complete">
-        <span className="quiz__complete-badge">Deck cleared</span>
-        <h2 className="quiz__complete-title">{topic.name}</h2>
-        <p className="quiz__complete-sub">
-          You went through all {progress.total} cards. Run it back?
-        </p>
-        <div className="quiz__complete-actions">
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => session.restart(true)}
-          >
-            Shuffle &amp; restart ▸
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={onExit}>
-            Pick another deck
-          </button>
-        </div>
-      </div>
+      <SessionSummary
+        topic={topic}
+        results={state.results}
+        onRestart={handleRestart}
+        onExit={onExit}
+      />
     );
   }
+
+  const scored = state.score !== null;
+  const priorBest = bestScoreFor(stats, card.id);
 
   return (
     <div className="quiz">
       <div className="quiz__topbar">
         <span className="quiz__topic">{topic.name}</span>
-        <button
-          type="button"
-          className="quiz__shuffle"
-          onClick={() => session.restart(true)}
-          title="Shuffle and start over"
-        >
-          ⤮ Shuffle
-        </button>
+        <div className="quiz__topbar-right">
+          {priorBest !== null ? (
+            <span className="quiz__best" title="Your best score on this card">
+              best {gradeFor(priorBest)}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            className="quiz__shuffle"
+            onClick={handleRestart}
+            title="Shuffle and start over"
+          >
+            ⤮ Shuffle
+          </button>
+        </div>
       </div>
 
       <ProgressBar current={progress.current} total={progress.total} />
@@ -98,7 +132,7 @@ export function QuizView({ topic, idf, onExit }: QuizViewProps) {
         />
       ) : null}
 
-      {scored && card ? (
+      {scored ? (
         <ScorePanel result={scoreAttempt(state.attempt, card.answer, idf)} />
       ) : null}
 
