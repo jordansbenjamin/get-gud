@@ -184,3 +184,119 @@ export function parseTopicMarkdown(raw: string, fileSlug: string): Topic {
     cards,
   };
 }
+
+/* ------------------------------------------------------------------ *
+ * Coach-pack format (the "Pensure" mock interview docs)
+ *
+ *   ## Section 1 — JavaScript Core     <- section (routes to a subject)
+ *   ### Q1. What is a closure? 🟢       <- question (difficulty emoji stripped)
+ *   **Model answer — what Jordan says:**
+ *   "..."                              <- the answer
+ *   **What to listen for (coach):**
+ *   - ...                              <- appended to the answer as notes
+ *
+ * These files are read as-is (never modified); the loader groups the extracted
+ * cards into subject decks. See subjects.ts.
+ * ------------------------------------------------------------------ */
+
+/** A question extracted from a pack, tagged with its section for routing. */
+export interface RawPackCard {
+  section: string;
+  question: string;
+  answer: string;
+}
+
+const MODEL_ANSWER_RE = /\*\*Model answer[^\n]*?\*\*/i;
+const LISTEN_FOR_RE = /\*\*What to listen for[^\n]*?\*\*/i;
+// Difficulty pips that trail question headings.
+const DIFFICULTY_RE = /[\s\u{1F534}\u{1F535}\u{1F7E0}\u{1F7E1}\u{1F7E2}]+$/u;
+
+/** True if this file uses the coach-pack format rather than the simple format. */
+export function isPackFormat(raw: string): boolean {
+  return MODEL_ANSWER_RE.test(raw);
+}
+
+function cleanPackQuestion(heading: string): string {
+  return heading
+    .replace(/^Q\d+\s*[.)]\s*/i, "")
+    .replace(DIFFICULTY_RE, "")
+    .trim();
+}
+
+function stripWrappingQuotes(text: string): string {
+  return text.replace(/^\s*["“”]/, "").replace(/["“”]\s*$/, "").trim();
+}
+
+/** Split a question block into model answer + listen-for notes. */
+function buildPackAnswer(block: string): string | null {
+  const modelMatch = block.match(MODEL_ANSWER_RE);
+  if (!modelMatch) {
+    return null;
+  }
+  const afterModel = block.slice(
+    (modelMatch.index ?? 0) + modelMatch[0].length,
+  );
+  const listenMatch = afterModel.match(LISTEN_FOR_RE);
+  const modelText = listenMatch
+    ? afterModel.slice(0, listenMatch.index)
+    : afterModel;
+  const listenText = listenMatch
+    ? afterModel.slice((listenMatch.index ?? 0) + listenMatch[0].length)
+    : "";
+
+  const model = stripWrappingQuotes(modelText.trim());
+  const listen = listenText.trim();
+  if (!model && !listen) {
+    return null;
+  }
+  return listen ? `${model}\n\n**What to listen for:**\n\n${listen}` : model;
+}
+
+/** Extract every question from a coach-pack file (source file untouched). */
+export function parsePackCards(raw: string): RawPackCard[] {
+  const { body } = splitFrontmatter(raw);
+  const lines = body.split("\n");
+  const cards: RawPackCard[] = [];
+
+  let section = "";
+  let heading: string | null = null;
+  let buffer: string[] = [];
+
+  const flush = (): void => {
+    if (heading !== null) {
+      const answer = buildPackAnswer(buffer.join("\n"));
+      if (answer) {
+        cards.push({ section, question: cleanPackQuestion(heading), answer });
+      }
+    }
+    heading = null;
+    buffer = [];
+  };
+
+  for (const line of lines) {
+    const question = line.match(/^###\s+(.*)$/);
+    if (question) {
+      flush();
+      heading = question[1] ?? "";
+      continue;
+    }
+    const sectionHeading = line.match(/^##\s+(.*)$/);
+    if (sectionHeading) {
+      flush();
+      section = (sectionHeading[1] ?? "").trim();
+      continue;
+    }
+    if (/^#\s+/.test(line)) {
+      // H1 (# PART / # Title): a boundary that resets section context.
+      flush();
+      section = "";
+      continue;
+    }
+    if (heading !== null) {
+      buffer.push(line);
+    }
+  }
+  flush();
+
+  return cards;
+}

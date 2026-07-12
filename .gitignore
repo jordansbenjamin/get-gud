@@ -7,6 +7,9 @@ dist-ssr
 # Personal learning log (per global convention)
 docs/learnings/
 
+# Personal interview content — never commit to the remote
+content/personal/
+
 # Editor
 .vscode/*
 !.vscode/extensions.json

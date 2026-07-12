@@ -1,14 +1,24 @@
 import type { Topic } from "../types";
-import { parseTopicMarkdown } from "./parseMarkdown";
+import {
+  isPackFormat,
+  parsePackCards,
+  parseTopicMarkdown,
+} from "./parseMarkdown";
+import { subjectFor } from "./subjects";
 
 /**
  * Load every markdown deck under /content at build time.
  *
- * `import.meta.glob` with `?raw` inlines each file's text as a string. `eager`
- * makes it synchronous — 130 Q&As of text is tiny, so there's no reason to
- * lazy-load and deal with loading states. Vite hot-reloads when a file is added.
+ * Two formats are supported:
+ * - Simple decks (`## question` + `### Answer`) become one topic per file.
+ * - Coach packs (mock-interview docs) are read as-is and their questions are
+ *   regrouped into subject decks (all JavaScript questions merge, etc.).
+ *
+ * `import.meta.glob` with `?raw` inlines each file's text; `eager` makes it
+ * synchronous — the content is tiny. Vite hot-reloads when a file is added.
  */
-const files = import.meta.glob("../../content/*.md", {
+// Recursive so personal decks in content/personal/ (gitignored) load too.
+const files = import.meta.glob("../../content/**/*.md", {
   query: "?raw",
   import: "default",
   eager: true,
@@ -21,12 +31,60 @@ function slugFromPath(path: string): string {
 }
 
 /**
- * All topics, parsed and sorted. Empty decks (no valid cards) are dropped so the
- * picker never shows an unusable topic.
+ * All topics, parsed and merged by slug, then sorted. Empty decks are dropped
+ * so the picker never shows an unusable topic.
  */
 export function loadTopics(): Topic[] {
-  return Object.entries(files)
-    .map(([path, raw]) => parseTopicMarkdown(raw, slugFromPath(path)))
+  const topics = new Map<string, Topic>();
+
+  const ensureTopic = (
+    slug: string,
+    name: string,
+    description?: string,
+  ): Topic => {
+    const existing = topics.get(slug);
+    if (existing) {
+      return existing;
+    }
+    const created: Topic = {
+      slug,
+      name,
+      cards: [],
+      ...(description ? { description } : {}),
+    };
+    topics.set(slug, created);
+    return created;
+  };
+
+  for (const [path, raw] of Object.entries(files)) {
+    const fileSlug = slugFromPath(path);
+
+    if (isPackFormat(raw)) {
+      parsePackCards(raw).forEach((rawCard, index) => {
+        const subject = subjectFor(fileSlug, rawCard.section);
+        const topic = ensureTopic(
+          subject.slug,
+          subject.name,
+          subject.description,
+        );
+        topic.cards.push({
+          id: `${fileSlug}#${index}`,
+          topicSlug: subject.slug,
+          question: rawCard.question,
+          answer: rawCard.answer,
+        });
+      });
+      continue;
+    }
+
+    const parsed = parseTopicMarkdown(raw, fileSlug);
+    const topic = ensureTopic(parsed.slug, parsed.name, parsed.description);
+    for (const card of parsed.cards) {
+      topic.cards.push({ ...card, topicSlug: parsed.slug });
+    }
+  }
+
+  return [...topics.values()]
     .filter((topic) => topic.cards.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
