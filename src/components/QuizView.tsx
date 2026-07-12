@@ -74,6 +74,11 @@ export function QuizView({
     session.restart(true);
   };
 
+  const handleExit = (): void => {
+    speech.stop();
+    onExit();
+  };
+
   if (state.done || !card) {
     return (
       <SessionSummary
@@ -111,7 +116,17 @@ export function QuizView({
   return (
     <div className="quiz">
       <div className="quiz__topbar">
-        <span className="quiz__topic">{topic.name}</span>
+        <div className="quiz__topbar-left">
+          <button
+            type="button"
+            className="quiz__back"
+            onClick={handleExit}
+            aria-label="Back to topics"
+          >
+            ‹ Topics
+          </button>
+          <span className="quiz__topic">{topic.name}</span>
+        </div>
         <div className="quiz__topbar-right">
           {priorBest !== null ? (
             <span className="quiz__best" title="Your best score on this card">
