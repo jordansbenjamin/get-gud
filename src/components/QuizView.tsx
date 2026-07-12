@@ -1,17 +1,12 @@
-import { useEffect, useRef } from "react";
-import type { Session, Topic } from "../types";
-import { useSession } from "../hooks/useSession";
-import { useKeyboard } from "../hooks/useKeyboard";
-import { useSpeechRecognition } from "../speech/useSpeechRecognition";
-import { scoreAttempt, gradeFor, type IdfMap } from "../scoring/score";
-import { bestScoreFor, type StoredStats } from "../storage/stats";
-import { Flashcard } from "./Flashcard";
-import { ProgressBar } from "./ProgressBar";
-import { Markdown } from "./Markdown";
-import { AnswerInput } from "./AnswerInput";
-import { ScorePanel } from "./ScorePanel";
-import { SessionSummary } from "./SessionSummary";
+import { useMemo, useState } from "react";
+import type { Difficulty, Session, Topic } from "../types";
+import type { IdfMap } from "../scoring/score";
+import type { StoredStats } from "../storage/stats";
+import { DIFFICULTY_META, DIFFICULTY_ORDER, difficultyRank } from "../difficulty";
+import { QuizSession } from "./QuizSession";
 import "./QuizView.css";
+
+type Order = "core" | "shuffle" | "listed";
 
 interface QuizViewProps {
   topic: Topic;
@@ -21,6 +16,20 @@ interface QuizViewProps {
   onExit: () => void;
 }
 
+const ORDER_LABELS: Record<Order, string> = {
+  core: "Core-first",
+  shuffle: "Shuffle",
+  listed: "As listed",
+};
+
+type TierState = Record<Difficulty, boolean>;
+const ALL_TIERS: TierState = { core: true, applied: true, stretch: true };
+
+/**
+ * Shell around a quiz run. Owns the difficulty filter + order controls and
+ * computes the active deck; the actual run lives in <QuizSession>, remounted via
+ * `key` whenever the config changes so each run starts clean on the new deck.
+ */
 export function QuizView({
   topic,
   idf,
@@ -28,90 +37,45 @@ export function QuizView({
   onComplete,
   onExit,
 }: QuizViewProps) {
-  const session = useSession(topic.cards, false);
-  const { state, card, progress } = session;
-  const speech = useSpeechRecognition({ onFinal: session.appendAttempt });
+  const [tiers, setTiers] = useState<TierState>(ALL_TIERS);
+  const [order, setOrder] = useState<Order>("core");
+  const [runId, setRunId] = useState(0);
 
-  // Session metadata for persistence. Refs so a mid-session re-render doesn't
-  // reset the clock; reset explicitly on restart.
-  const startedAtRef = useRef(Date.now());
-  const shuffledRef = useRef(false);
-  const savedRef = useRef(false);
-
-  // Persist exactly once when the deck is finished.
-  useEffect(() => {
-    if (state.done && !savedRef.current) {
-      savedRef.current = true;
-      onComplete({
-        id: `${topic.slug}-${startedAtRef.current}`,
-        topicSlug: topic.slug,
-        startedAt: startedAtRef.current,
-        shuffled: shuffledRef.current,
-        results: state.results,
-      });
-    }
-  }, [state.done, state.results, topic.slug, onComplete]);
-
-  const handleCheck = (): void => {
-    speech.stop();
-    if (!card) {
-      return;
-    }
-    const result = scoreAttempt(state.attempt, card.answer, idf);
-    session.markScored(result.score, result.grade);
-  };
-
-  const handleNext = (): void => {
-    speech.stop();
-    session.next();
-  };
-
-  const handleRestart = (): void => {
-    speech.stop();
-    startedAtRef.current = Date.now();
-    shuffledRef.current = true;
-    savedRef.current = false;
-    session.restart(true);
-  };
-
-  const handleExit = (): void => {
-    speech.stop();
-    onExit();
-  };
-
-  if (state.done || !card) {
-    return (
-      <SessionSummary
-        topic={topic}
-        results={state.results}
-        onRestart={handleRestart}
-        onExit={onExit}
-      />
-    );
-  }
-
-  const scored = state.score !== null;
-  const priorBest = bestScoreFor(stats, card.id);
-
-  // Keyboard shortcuts (ignored while typing in the answer box).
-  useKeyboard(
-    {
-      " ": () => session.flip(),
-      arrowright: () => handleNext(),
-      n: () => handleNext(),
-      h: () => {
-        if (card.hint && !state.hintShown && !scored) {
-          session.showHint();
-        }
-      },
-      m: () => {
-        if (speech.supported && !scored && !state.flipped) {
-          speech.toggle();
-        }
-      },
-    },
-    !state.done,
+  // Which tiers actually occur in this deck (so we only show relevant chips).
+  const availableTiers = useMemo(
+    () =>
+      DIFFICULTY_ORDER.filter((d) =>
+        topic.cards.some((card) => card.difficulty === d),
+      ),
+    [topic.cards],
   );
+  const hasDifficulty = availableTiers.length > 0;
+
+  const activeDeck = useMemo(() => {
+    const filtered = topic.cards.filter(
+      (card) => !card.difficulty || tiers[card.difficulty],
+    );
+    if (order === "core") {
+      return [...filtered].sort(
+        (a, b) => difficultyRank(a.difficulty) - difficultyRank(b.difficulty),
+      );
+    }
+    return filtered;
+  }, [topic.cards, tiers, order]);
+
+  const toggleTier = (tier: Difficulty): void => {
+    setTiers((prev) => {
+      const next = { ...prev, [tier]: !prev[tier] };
+      // Never let the user filter everything out into a dead end.
+      if (availableTiers.every((t) => !next[t])) {
+        return prev;
+      }
+      return next;
+    });
+  };
+
+  const restart = (): void => setRunId((n) => n + 1);
+  const configKey = `${order}|${tiers.core}${tiers.applied}${tiers.stretch}|${runId}`;
 
   return (
     <div className="quiz">
@@ -120,92 +84,87 @@ export function QuizView({
           <button
             type="button"
             className="quiz__back"
-            onClick={handleExit}
+            onClick={onExit}
             aria-label="Back to topics"
           >
             ‹ Topics
           </button>
           <span className="quiz__topic">{topic.name}</span>
         </div>
-        <div className="quiz__topbar-right">
-          {priorBest !== null ? (
-            <span className="quiz__best" title="Your best score on this card">
-              best {gradeFor(priorBest)}
-            </span>
-          ) : null}
-          <button
-            type="button"
-            className="quiz__shuffle"
-            onClick={handleRestart}
-            title="Shuffle and start over"
-          >
-            ⤮ Shuffle
-          </button>
-        </div>
-      </div>
-
-      <ProgressBar current={progress.current} total={progress.total} />
-
-      <Flashcard card={card} flipped={state.flipped} onFlip={session.flip} />
-
-      {card.hint && state.hintShown ? (
-        <div className="quiz__hint">
-          <span className="quiz__hint-tag">Hint</span>
-          <Markdown>{card.hint}</Markdown>
-        </div>
-      ) : null}
-
-      {!scored && !state.flipped ? (
-        <AnswerInput
-          value={state.attempt}
-          onChange={session.setAttempt}
-          onSubmit={handleCheck}
-          micSupported={speech.supported}
-          listening={speech.listening}
-          interim={speech.interim}
-          micError={speech.error}
-          onToggleMic={speech.toggle}
-        />
-      ) : null}
-
-      {scored ? (
-        <ScorePanel result={scoreAttempt(state.attempt, card.answer, idf)} />
-      ) : null}
-
-      <div className="quiz__actions">
-        {card.hint && !state.hintShown && !scored ? (
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={session.showHint}
-          >
-            💡 Hint
-          </button>
-        ) : null}
-
-        {!state.flipped ? (
-          <button
-            type="button"
-            className="btn btn--outline"
-            onClick={session.reveal}
-          >
-            Skip · reveal answer
-          </button>
-        ) : null}
-
         <button
           type="button"
-          className="btn btn--primary quiz__next"
-          onClick={handleNext}
+          className="quiz__shuffle"
+          onClick={restart}
+          title="Restart this deck"
         >
-          {progress.current === progress.total ? "Finish ▸" : "Next ▸"}
+          ↻ Restart
         </button>
       </div>
 
-      <p className="quiz__shortcuts" aria-hidden="true">
-        <kbd>space</kbd> flip · <kbd>H</kbd> hint · <kbd>M</kbd> mic ·{" "}
-        <kbd>N</kbd>/<kbd>→</kbd> next
-      </p>
+      <div className="quiz__controls">
+        {hasDifficulty ? (
+          <div className="quiz__control">
+            <span className="quiz__control-label">Show</span>
+            <div className="quiz__tiers">
+              {availableTiers.map((tier) => (
+                <button
+                  key={tier}
+                  type="button"
+                  className={`diff-chip${tiers[tier] ? " is-on" : ""}`}
+                  style={{ ["--chip" as string]: `var(${DIFFICULTY_META[tier].cssVar})` }}
+                  onClick={() => toggleTier(tier)}
+                  aria-pressed={tiers[tier]}
+                >
+                  {DIFFICULTY_META[tier].pip} {DIFFICULTY_META[tier].label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="quiz__control">
+          <span className="quiz__control-label">Order</span>
+          <div className="segmented" role="group" aria-label="Question order">
+            {(Object.keys(ORDER_LABELS) as Order[])
+              .filter((o) => o !== "core" || hasDifficulty)
+              .map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  className={`segmented__btn${order === o ? " is-active" : ""}`}
+                  onClick={() => setOrder(o)}
+                  aria-pressed={order === o}
+                >
+                  {ORDER_LABELS[o]}
+                </button>
+              ))}
+          </div>
+        </div>
+      </div>
+
+      {activeDeck.length === 0 ? (
+        <div className="quiz__empty">
+          <p>No cards match this filter.</p>
+          <button
+            type="button"
+            className="btn btn--outline"
+            onClick={() => setTiers(ALL_TIERS)}
+          >
+            Show all
+          </button>
+        </div>
+      ) : (
+        <QuizSession
+          key={configKey}
+          deck={activeDeck}
+          topic={topic}
+          shuffle={order === "shuffle"}
+          idf={idf}
+          stats={stats}
+          onComplete={onComplete}
+          onRestart={restart}
+        />
+      )}
     </div>
   );
 }
