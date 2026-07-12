@@ -11,11 +11,13 @@
   --ink-800: #2b2640; /* borders, dividers on dark */
   --ink-700: #3a3455; /* hover borders */
 
-  /* --- Paper: the flashcard faces --- */
-  --paper: #f6f1e7;
-  --paper-edge: #e4dccb; /* subtle card edge / bottom shadow */
-  --paper-ink: #2a2620; /* text on paper */
-  --paper-muted: #7a7161; /* secondary text on paper */
+  /* --- Paper: the flashcard faces ---
+     Muted parchment rather than bright cream, so the card is a calm focal
+     object on the dark chrome instead of a high-glare rectangle. */
+  --paper: #e5ddcc;
+  --paper-edge: #d3c8b2; /* subtle card edge / bottom shadow */
+  --paper-ink: #2f2b24; /* text on paper */
+  --paper-muted: #837a68; /* secondary text on paper */
 
   /* --- Accents --- */
   --ember: #ff6b4a; /* primary actions, the wordmark spark */
