@@ -102,3 +102,22 @@
 .quiz__next {
   margin-left: auto;
 }
+
+/* --- Shortcut hint row --- */
+.quiz__shortcuts {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  opacity: 0.7;
+}
+
+.quiz__shortcuts kbd {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  background: var(--ink-900);
+  border: 1px solid var(--ink-800);
+  border-radius: 4px;
+  padding: 1px 5px;
+}

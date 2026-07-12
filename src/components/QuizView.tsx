@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Session, Topic } from "../types";
 import { useSession } from "../hooks/useSession";
+import { useKeyboard } from "../hooks/useKeyboard";
 import { useSpeechRecognition } from "../speech/useSpeechRecognition";
 import { scoreAttempt, gradeFor, type IdfMap } from "../scoring/score";
 import { bestScoreFor, type StoredStats } from "../storage/stats";
@@ -87,6 +88,26 @@ export function QuizView({
   const scored = state.score !== null;
   const priorBest = bestScoreFor(stats, card.id);
 
+  // Keyboard shortcuts (ignored while typing in the answer box).
+  useKeyboard(
+    {
+      " ": () => session.flip(),
+      arrowright: () => handleNext(),
+      n: () => handleNext(),
+      h: () => {
+        if (card.hint && !state.hintShown && !scored) {
+          session.showHint();
+        }
+      },
+      m: () => {
+        if (speech.supported && !scored && !state.flipped) {
+          speech.toggle();
+        }
+      },
+    },
+    !state.done,
+  );
+
   return (
     <div className="quiz">
       <div className="quiz__topbar">
@@ -165,6 +186,11 @@ export function QuizView({
           {progress.current === progress.total ? "Finish ▸" : "Next ▸"}
         </button>
       </div>
+
+      <p className="quiz__shortcuts" aria-hidden="true">
+        <kbd>space</kbd> flip · <kbd>H</kbd> hint · <kbd>M</kbd> mic ·{" "}
+        <kbd>N</kbd>/<kbd>→</kbd> next
+      </p>
     </div>
   );
 }
