@@ -120,6 +120,38 @@ pre {
   border-color: var(--ink-700);
 }
 
+/* --- Shared segmented control --- */
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--ink-900);
+  border: 1px solid var(--ink-800);
+  border-radius: var(--radius-md);
+}
+
+.segmented__btn {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-sm);
+  transition:
+    background 140ms var(--ease-out),
+    color 140ms var(--ease-out);
+}
+
+.segmented__btn:hover {
+  color: var(--text);
+}
+
+.segmented__btn.is-active {
+  color: var(--ink-950);
+  background: var(--ember);
+  font-weight: 600;
+}
+
 /* Respect users who prefer less motion — components also check this. */
 @media (prefers-reduced-motion: reduce) {
   *,

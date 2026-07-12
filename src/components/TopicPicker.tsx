@@ -1,11 +1,52 @@
-import type { Topic } from "../types";
+import { useMemo, useState } from "react";
+import type { Difficulty, Topic } from "../types";
+import { DIFFICULTY_META, DIFFICULTY_ORDER } from "../difficulty";
 import { lastStudied, type StoredStats } from "../storage/stats";
 import "./TopicPicker.css";
+
+type SortMode = "az" | "core" | "size";
 
 interface TopicPickerProps {
   topics: Topic[];
   stats: StoredStats;
   onSelect: (topic: Topic) => void;
+}
+
+const SORT_LABELS: Record<SortMode, string> = {
+  az: "A–Z",
+  core: "Core-first",
+  size: "Most questions",
+};
+
+/** Count a deck's cards per difficulty tier. */
+function difficultyCounts(topic: Topic): Record<Difficulty, number> {
+  const counts: Record<Difficulty, number> = { core: 0, applied: 0, stretch: 0 };
+  for (const card of topic.cards) {
+    if (card.difficulty) {
+      counts[card.difficulty] += 1;
+    }
+  }
+  return counts;
+}
+
+/** Share of a deck's cards that are core (0..1); drives "Core-first" sorting. */
+function coreShare(topic: Topic): number {
+  const counts = difficultyCounts(topic);
+  const rated = counts.core + counts.applied + counts.stretch;
+  return rated > 0 ? counts.core / rated : 0;
+}
+
+function sortTopics(topics: Topic[], mode: SortMode): Topic[] {
+  const copy = [...topics];
+  if (mode === "size") {
+    return copy.sort((a, b) => b.cards.length - a.cards.length);
+  }
+  if (mode === "core") {
+    return copy.sort(
+      (a, b) => coreShare(b) - coreShare(a) || b.cards.length - a.cards.length,
+    );
+  }
+  return copy.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Human-friendly relative time, e.g. "2h ago", "3d ago". */
@@ -26,7 +67,43 @@ function relativeTime(timestamp: number): string {
   return `${days}d ago`;
 }
 
+function DifficultyMeter({ topic }: { topic: Topic }) {
+  const counts = difficultyCounts(topic);
+  const total = DIFFICULTY_ORDER.reduce((sum, d) => sum + counts[d], 0);
+  if (total === 0) {
+    return null;
+  }
+  return (
+    <span className="topic-card__meter" aria-hidden="true">
+      <span className="topic-card__bar">
+        {DIFFICULTY_ORDER.map((d) =>
+          counts[d] > 0 ? (
+            <span
+              key={d}
+              className="topic-card__bar-seg"
+              style={{
+                width: `${(counts[d] / total) * 100}%`,
+                background: `var(${DIFFICULTY_META[d].cssVar})`,
+              }}
+            />
+          ) : null,
+        )}
+      </span>
+      <span className="topic-card__counts">
+        {DIFFICULTY_ORDER.filter((d) => counts[d] > 0).map((d) => (
+          <span key={d} className="topic-card__count-pip">
+            {DIFFICULTY_META[d].pip} {counts[d]}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
 export function TopicPicker({ topics, stats, onSelect }: TopicPickerProps) {
+  const [sort, setSort] = useState<SortMode>("az");
+  const sorted = useMemo(() => sortTopics(topics, sort), [topics, sort]);
+
   if (topics.length === 0) {
     return (
       <div className="picker__empty">
@@ -50,8 +127,25 @@ export function TopicPicker({ topics, stats, onSelect }: TopicPickerProps) {
         </p>
       </div>
 
+      <div className="picker__controls">
+        <span className="picker__controls-label">Sort</span>
+        <div className="segmented" role="group" aria-label="Sort topics">
+          {(Object.keys(SORT_LABELS) as SortMode[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={`segmented__btn${sort === mode ? " is-active" : ""}`}
+              onClick={() => setSort(mode)}
+              aria-pressed={sort === mode}
+            >
+              {SORT_LABELS[mode]}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <ul className="picker__grid">
-        {topics.map((topic) => {
+        {sorted.map((topic) => {
           const studied = lastStudied(stats, topic.slug);
           return (
             <li key={topic.slug}>
@@ -65,6 +159,7 @@ export function TopicPicker({ topics, stats, onSelect }: TopicPickerProps) {
                 {topic.description ? (
                   <span className="topic-card__desc">{topic.description}</span>
                 ) : null}
+                <DifficultyMeter topic={topic} />
                 <span className="topic-card__foot">
                   <span className="topic-card__start">Start ▸</span>
                   {studied !== null ? (
