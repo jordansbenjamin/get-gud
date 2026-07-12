@@ -1,5 +1,6 @@
 import type { Topic } from "../types";
 import { useSession } from "../hooks/useSession";
+import { useSpeechRecognition } from "../speech/useSpeechRecognition";
 import { scoreAttempt, type IdfMap } from "../scoring/score";
 import { Flashcard } from "./Flashcard";
 import { ProgressBar } from "./ProgressBar";
@@ -17,13 +18,20 @@ interface QuizViewProps {
 export function QuizView({ topic, idf, onExit }: QuizViewProps) {
   const session = useSession(topic.cards, false);
   const { state, card, progress } = session;
+  const speech = useSpeechRecognition({ onFinal: session.appendAttempt });
 
   const handleCheck = (): void => {
+    speech.stop();
     if (!card) {
       return;
     }
     const result = scoreAttempt(state.attempt, card.answer, idf);
     session.markScored(result.score, result.grade);
+  };
+
+  const handleNext = (): void => {
+    speech.stop();
+    session.next();
   };
 
   const scored = state.score !== null;
@@ -82,6 +90,11 @@ export function QuizView({ topic, idf, onExit }: QuizViewProps) {
           value={state.attempt}
           onChange={session.setAttempt}
           onSubmit={handleCheck}
+          micSupported={speech.supported}
+          listening={speech.listening}
+          interim={speech.interim}
+          micError={speech.error}
+          onToggleMic={speech.toggle}
         />
       ) : null}
 
@@ -113,7 +126,7 @@ export function QuizView({ topic, idf, onExit }: QuizViewProps) {
         <button
           type="button"
           className="btn btn--primary quiz__next"
-          onClick={session.next}
+          onClick={handleNext}
         >
           {progress.current === progress.total ? "Finish ▸" : "Next ▸"}
         </button>

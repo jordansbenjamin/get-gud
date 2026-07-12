@@ -27,9 +27,22 @@ type Action =
   | { type: "reveal" }
   | { type: "showHint" }
   | { type: "setAttempt"; value: string }
+  | { type: "appendAttempt"; value: string }
   | { type: "scored"; score: number; grade: Grade }
   | { type: "next"; now: number }
   | { type: "restart"; deck: Card[] };
+
+/** Join dictated text onto the existing attempt with sensible spacing. */
+function joinAttempt(existing: string, addition: string): string {
+  const trimmed = addition.trim();
+  if (!trimmed) {
+    return existing;
+  }
+  if (!existing || /\s$/.test(existing)) {
+    return existing + trimmed;
+  }
+  return `${existing} ${trimmed}`;
+}
 
 /** Pure Fisher-Yates shuffle returning a new array (never mutates input). */
 function shuffle<T>(items: readonly T[]): T[] {
@@ -85,6 +98,9 @@ function reducer(state: SessionState, action: Action): SessionState {
     case "setAttempt":
       return { ...state, attempt: action.value };
 
+    case "appendAttempt":
+      return { ...state, attempt: joinAttempt(state.attempt, action.value) };
+
     case "scored":
       return {
         ...state,
@@ -128,6 +144,7 @@ export interface UseSessionResult {
   reveal: () => void;
   showHint: () => void;
   setAttempt: (value: string) => void;
+  appendAttempt: (value: string) => void;
   markScored: (score: number, grade: Grade) => void;
   next: () => void;
   restart: (shuffled: boolean) => void;
@@ -155,6 +172,8 @@ export function useSession(cards: Card[], shuffled: boolean): UseSessionResult {
     reveal: () => dispatch({ type: "reveal" }),
     showHint: () => dispatch({ type: "showHint" }),
     setAttempt: (value: string) => dispatch({ type: "setAttempt", value }),
+    appendAttempt: (value: string) =>
+      dispatch({ type: "appendAttempt", value }),
     markScored: (score: number, grade: Grade) =>
       dispatch({ type: "scored", score, grade }),
     next: () => dispatch({ type: "next", now: Date.now() }),
