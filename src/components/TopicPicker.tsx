@@ -4,7 +4,7 @@ import { DIFFICULTY_META, DIFFICULTY_ORDER } from "../difficulty";
 import { lastStudied, type StoredStats } from "../storage/stats";
 import "./TopicPicker.css";
 
-type SortMode = "az" | "core" | "size";
+type SortMode = "az" | "core" | "size" | "priority";
 
 interface TopicPickerProps {
   topics: Topic[];
@@ -16,7 +16,38 @@ const SORT_LABELS: Record<SortMode, string> = {
   az: "A–Z",
   core: "Core-first",
   size: "Most questions",
+  priority: "By importance",
 };
+
+// Manual priority ranking for this interview, per the Round 1 call: Max said
+// round 2 is "mostly front-end, some backend architecture if you've worked
+// with it," concept-understanding style (not LeetCode). Front-end + the
+// process/judgment subjects he cares about (per the pack notes and his own
+// description of how he works) rank highest; resume sits low since deep
+// resume dives are Round 3 (CEO chat) territory, not this round. Unlisted
+// subjects sort to the end.
+const IMPORTANCE_ORDER = [
+  "javascript",
+  "react",
+  "debugging",
+  "reasoning",
+  "problem-solving",
+  "feature-implementation",
+  "css",
+  "browser-web",
+  "performance",
+  "accessibility",
+  "architecture",
+  "typescript",
+  "backend",
+  "resume",
+  "testing",
+];
+
+function importanceRank(topic: Topic): number {
+  const idx = IMPORTANCE_ORDER.indexOf(topic.slug);
+  return idx === -1 ? IMPORTANCE_ORDER.length : idx;
+}
 
 /** Count a deck's cards per difficulty tier. */
 function difficultyCounts(topic: Topic): Record<Difficulty, number> {
@@ -44,6 +75,12 @@ function sortTopics(topics: Topic[], mode: SortMode): Topic[] {
   if (mode === "core") {
     return copy.sort(
       (a, b) => coreShare(b) - coreShare(a) || b.cards.length - a.cards.length,
+    );
+  }
+  if (mode === "priority") {
+    return copy.sort(
+      (a, b) =>
+        importanceRank(a) - importanceRank(b) || a.name.localeCompare(b.name),
     );
   }
   return copy.sort((a, b) => a.name.localeCompare(b.name));
