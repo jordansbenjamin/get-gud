@@ -147,7 +147,7 @@ pre {
 }
 
 .segmented__btn.is-active {
-  color: var(--ink-950);
+  color: var(--on-accent);
   background: var(--ember);
   font-weight: 600;
 }

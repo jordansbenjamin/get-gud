@@ -8,6 +8,27 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23191627'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%23FF6B4A' font-family='monospace' font-weight='bold'%3E%E2%96%B8%3C/text%3E%3C/svg%3E"
     />
     <title>Get Gud — Interview Flashcards</title>
+    <!--
+      Set the theme BEFORE first paint to avoid a flash of the wrong theme.
+      This runs synchronously (inline, non-module) ahead of the React bundle.
+      It must stay in sync with resolveInitialTheme() in src/theme/useTheme.ts.
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("get-gud:theme");
+          var prefersLight =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: light)").matches;
+          var theme = stored || (prefersLight ? "light" : "dark");
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch (err) {
+          // localStorage/matchMedia unavailable (e.g. privacy mode) — fall
+          // back to the dark default already baked into :root.
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

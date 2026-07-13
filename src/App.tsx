@@ -5,6 +5,8 @@ import { buildIdf } from "./scoring/score";
 import { loadStats, saveSession } from "./storage/stats";
 import { TopicPicker } from "./components/TopicPicker";
 import { QuizView } from "./components/QuizView";
+import { ThemeToggle } from "./components/ThemeToggle";
+import { useTheme } from "./theme/useTheme";
 import "./App.css";
 
 type View = { name: "picker" } | { name: "quiz"; topic: Topic };
@@ -20,6 +22,7 @@ export function App() {
   );
   const [stats, setStats] = useState(() => loadStats());
   const [view, setView] = useState<View>({ name: "picker" });
+  const { theme, toggleTheme } = useTheme();
 
   const handleComplete = useCallback((session: Session) => {
     setStats((prev) => saveSession(prev, session));
@@ -41,7 +44,10 @@ export function App() {
             Get <span className="app__wordmark-accent">Gud</span>
           </h1>
         </button>
-        <p className="app__tagline">Interview flashcards · press start</p>
+        <div className="app__header-actions">
+          <p className="app__tagline">Interview flashcards · press start</p>
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
+        </div>
       </header>
 
       <main className="app__main">

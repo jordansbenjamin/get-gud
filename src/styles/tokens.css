@@ -22,6 +22,10 @@
   /* --- Accents --- */
   --ember: #ff6b4a; /* primary actions, the wordmark spark */
   --ember-deep: #e8543a; /* pressed / gradient stop */
+  /* Text/ink that sits ON a bright accent (e.g. the active segment pill on
+     ember). Theme-stable: near-black reads well on orange in BOTH themes, so
+     it is intentionally NOT overridden by the light theme below. */
+  --on-accent: #191627;
   --gold: #e8b44c; /* S / A ranks, highlights */
   --mint: #7fd1ae; /* matched terms, success */
   --rust: #e0574f; /* missed terms, danger */
@@ -72,4 +76,38 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-flip: 620ms;
+}
+
+/*
+ * Light theme — "daytime desk".
+ * We override ONLY the chrome (surfaces + text on chrome) and the shadows.
+ * Deliberately left to inherit from :root, so they behave identically in both
+ * themes:
+ *   - Paper tokens: the flashcards stay warm parchment (a physical object),
+ *     now popping as a WARM card against a COOL desk instead of dark chrome.
+ *   - Accents (ember/gold/mint/rust/sky) + grade colors: brand-consistent.
+ *   - --on-accent: near-black ink stays readable on ember in both themes.
+ */
+:root[data-theme="light"] {
+  /* --- Surfaces: the light desk --- */
+  /* Base desk is a cool light grey; raised panels go WHITER (lighter than the
+     base), mirroring the dark theme where panels are lighter than the desk. */
+  --ink-950: #e8eaf0; /* app background (the desk) */
+  --ink-900: #f6f7fa; /* raised panels */
+  --ink-800: #d4d7e2; /* borders, dividers */
+  --ink-700: #bfc3d3; /* hover borders */
+
+  /* --- Text on the light chrome --- */
+  /* Kept in the indigo/violet family so it still feels like the same brand,
+     just inverted from light-on-dark to dark-on-light. */
+  --text: #26233a;
+  --text-muted: #55506e;
+  --text-faint: #857f9c;
+
+  /* --- Shadows: softer + tinted indigo instead of heavy black --- */
+  /* Pure-black shadows read as harsh grey smudges on a light surface. */
+  --shadow-card: 0 14px 32px -14px rgba(30, 27, 55, 0.28),
+    0 3px 8px -4px rgba(30, 27, 55, 0.16);
+  --shadow-panel: 0 8px 22px -12px rgba(30, 27, 55, 0.2);
+  --shadow-ember: 0 8px 20px -6px rgba(255, 107, 74, 0.35);
 }
